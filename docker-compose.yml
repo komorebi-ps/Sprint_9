@@ -1,0 +1,51 @@
+
+services:
+  selenoid:
+    image: "aerokube/selenoid:latest-release"
+    container_name: selenoid
+    ports:
+      - "4444:4444"
+    networks:
+      - selenoid
+    volumes:
+      - "./config/browsers.json:/etc/selenoid/browsers.json"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    environment:
+      - DOCKER_API_VERSION=1.44 
+    command: [
+      "-conf", "/etc/selenoid/browsers.json",
+      "-container-network", "selenoid"
+    ]
+
+  selenoid-ui:
+    image: "aerokube/selenoid-ui:latest"
+    platform: linux/amd64
+    container_name: selenoid-ui
+    ports:
+      - "8081:8080"
+    networks:
+      - selenoid
+    depends_on:
+      - selenoid
+    command: ["--selenoid-uri", "http://selenoid:4444"]
+
+  tests:
+    build: .
+    container_name: my_tests
+    networks:
+      - selenoid
+    depends_on:
+      - selenoid
+      - selenoid-ui
+    tty: true 
+    volumes:
+      - ./allure-results:/tests/allure-results
+    environment:
+      - SELENOID_URL=http://selenoid:4444/wd/hub
+    command: >
+      sh -c "sleep 5 && pytest -v --alluredir=allure-results"
+
+networks:
+  selenoid:
+    name: selenoid
+    driver: bridge
