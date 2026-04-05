@@ -1,0 +1,29 @@
+name: Selenoid Tests Workflow
+
+on:
+  push:
+    branches:
+      - master
+      - main 
+      - develop
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      
+      - name: Pull selenoid image
+        run: docker pull selenoid/chrome:128.0
+      
+      - name: Run tests in docker
+        run: docker compose up --build --exit-code-from tests
+      
+      - name: Upload allure results
+        if: always() 
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: ./allure-results/
